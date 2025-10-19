@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Public Jukebox</title>
+  <style>
+    body {
+      background: #0e1116;
+      color: #eaeaea;
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+    header {
+      background: #161b22;
+      padding: 15px;
+      text-align: center;
+      font-size: 22px;
+      font-weight: bold;
+      color: #00d1d1;
+    }
+    main {
+      flex: 1;
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    .upload-box {
+      background: #1c222c;
+      padding: 15px;
+      border-radius: 10px;
+      box-shadow: 0 0 10px #000;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    input[type="file"], input[type="text"] {
+      flex: 1;
+      padding: 10px;
+      border: none;
+      border-radius: 8px;
+      background: #11161d;
+      color: #eaeaea;
+    }
+    button {
+      background: #00d1d1;
+      border: none;
+      padding: 10px 15px;
+      border-radius: 8px;
+      color: #000;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .track {
+      background: #14181f;
+      padding: 10px;
+      border-radius: 10px;
+      margin-top: 10px;
+    }
+    audio {
+      width: 100%;
+      margin-top: 5px;
+    }
+  </style>
+</head>
+<body>
+  <header>🎧 Public Jukebox</header>
+  <main>
+    <div class="upload-box">
+      <input type="file" id="fileInput" accept="audio/*">
+      <input type="text" id="titleInput" placeholder="Titolo del brano">
+      <button id="uploadBtn">Carica</button>
+    </div>
+    <div id="tracks"></div>
+  </main>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
+
+  <script>
+    // 🔧 Inserisci qui la tua configurazione Firebase:
+   const firebaseConfig = {
+  apiKey: "AIzaSyAsc08mKscbvQyzPsfO6_Cpg5874LLNgQg",
+  authDomain: "chat-a87ef.firebaseapp.com",
+  projectId: "chat-a87ef",
+  storageBucket: "chat-a87ef.firebasestorage.app",
+  messagingSenderId: "430657748729",
+  appId: "1:430657748729:web:de83e81cd37fd37428ec28"
+};
+
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+    const storage = firebase.storage();
+
+    // Login anonimo
+    auth.signInAnonymously();
+
+    const fileInput = document.getElementById("fileInput");
+    const titleInput = document.getElementById("titleInput");
+    const uploadBtn = document.getElementById("uploadBtn");
+    const trackDiv = document.getElementById("tracks");
+
+    uploadBtn.onclick = async () => {
+      const file = fileInput.files[0];
+      const title = titleInput.value.trim();
+
+      if (!file || !title) {
+        alert("Inserisci titolo e seleziona un file audio.");
+        return;
+      }
+
+      const storageRef = storage.ref("uploads/" + file.name);
+      await storageRef.put(file);
+      const url = await storageRef.getDownloadURL();
+
+      await db.collection("tracks").add({
+        title,
+        url,
+        timestamp: Date.now()
+      });
+
+      fileInput.value = "";
+      titleInput.value = "";
+    };
+
+    // mostra brani
+    db.collection("tracks").orderBy("timestamp", "desc").onSnapshot(snapshot => {
+      trackDiv.innerHTML = "";
+      snapshot.forEach(doc => {
+        const data = doc.data();
+        const div = document.createElement("div");
+        div.className = "track";
+        div.innerHTML = `
+          <strong>${data.title}</strong>
+          <audio controls src="${data.url}"></audio>
+        `;
+        trackDiv.appendChild(div);
+      });
+    });
+  </script>
+</body>
+</html>
